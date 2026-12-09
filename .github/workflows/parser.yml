@@ -2,7 +2,7 @@ name: Update Subscription
 
 on:
   schedule:
-    - cron: '15 * * * *' # Запуск каждый час
+    - cron: '12,42 * * * *'  # Запуск каждый час
   workflow_dispatch: # Кнопка для ручного запуска
 
 jobs:
