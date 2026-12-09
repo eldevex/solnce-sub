@@ -1,0 +1,17 @@
+import { parseBody } from './src/v2keylib.js';
+import { Tunnel } from './src/tunnel.js';
+import { fetchText } from './src/subscription.js';
+import fs from 'node:fs';
+const srcLine = fs.readFileSync('sources.txt', 'utf8').split('\n').find(l => l.trim() && !l.startsWith('#'));
+const url = srcLine.split(/\s+/).pop();
+const text = await fetchText(url);
+const nodes = parseBody(text);
+const node = nodes.find(n => n.address === '107.174.133.115' && n.port === 52080) || nodes[0];
+console.log('node:', node.protocol, node.address + ':' + node.port);
+const xray = { path: process.env.HOME + '/.cache/v2keylib/xray/v26.11.9/xray' };
+const t = await Tunnel.open(node, xray);
+console.log('socks:', t.socks);
+const t0 = Date.now();
+const exit = await t.exitIp();
+console.log('exit in', Date.now() - t0, 'ms:', exit);
+t.close();
