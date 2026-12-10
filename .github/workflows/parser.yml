@@ -42,5 +42,14 @@ jobs:
           git config --global user.email "actions@github.com"
           git add sub/default sub/meta.json
           git commit -m "Auto-update: $(date -u)" || echo "No changes"
-          git pull --rebase origin main
+          
+          # Пытаемся подтянуть изменения с сервера (rebase).
+          # Если возникает конфликт (||), мы принудительно берем НАШИ только что сгенерированные файлы.
+          git pull --rebase origin main || ( \
+            echo "⚠️ Обнаружен конфликт. Берем свежие файлы..." && \
+            git checkout --theirs sub/default sub/meta.json && \
+            git add sub/default sub/meta.json && \
+            git rebase --continue \
+          )
+          
           git push
