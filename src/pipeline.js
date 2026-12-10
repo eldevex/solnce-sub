@@ -9,7 +9,6 @@ import { Blacklist, entryHit, exitHit, resolveAll } from './blacklist.js';
 import { Xray, Tunnel, baselineSpeed, exitIpViaSocks } from './tunnel.js';
 import { renderAll } from './v2keylib.js';
 import { renderXrayConfig } from './xray.js';
-import { b64Encode } from './v2keylib.js';
 import { writeText, readText, fileExists } from './util.js';
 import { cleanLabel } from './naming.js';
 
@@ -285,7 +284,8 @@ const headers = ["#profile-title: Подписка-парсер от @bober41�
     return;
   }
   if (!settings.quiet) console.error('  guard passed: ' + sourcesOk + ' of ' + (stats ? stats.length : 0) + ' sources OK');
-  writeText(path.join(outDir, 'default'), headers + b64Encode(links));
+  // plaintext subscription: headers + raw links (no base64)
+  writeText(path.join(outDir, 'default'), headers + links);
     writeText(path.join(outDir, 'meta.json'), renderXrayConfig(nodes));
   } else {
     writeText(path.join(outDir, 'default'), '');
