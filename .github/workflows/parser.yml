@@ -3,7 +3,7 @@ name: Update Subscription
 on:
   workflow_dispatch: # Оставлен только ручной запуск (кнопка на GitHub и API от Alwaysdata)
 
-# Защита от одновременного запуска двух задач (чтобы не было конфликтов при git push)
+# Защита от одновременного запуска двух задач
 concurrency:
   group: parser-job
   cancel-in-progress: false
@@ -42,4 +42,5 @@ jobs:
           git config --global user.email "actions@github.com"
           git add sub/default sub/meta.json
           git commit -m "Auto-update: $(date -u)" || echo "No changes"
+          git pull --rebase origin main
           git push
