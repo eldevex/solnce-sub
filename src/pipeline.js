@@ -266,39 +266,79 @@ function uniqueDigits(taken) {
   }
 }
 
+// ---------- запись результатов с защитой от пустого файла ----------
+
+const DEFAULT_HEADERS = [
+  "#profile-title: Подписка-парсер от @bober41🖤",
+  "#profile-update-interval: 1",
+  "#profile-web-page-url: https://t.me/bober41",
+  "#support-url: https://t.me/c/2068969949/5",
+  "#announce: base64: 0J/QviDRgNCw0LHQvtGC0LUg0L/QvtC00L/QuNGB0LrQuCDQvtCx0YDQsNGJ0LDRgtGM0YHRjyDQsiDRgtGA0LXQv9Cw0LvQutGDINGBINGC0LXQs9C+0LwgQGJvYmVyNDE=",
+].join('\n') + '\n';
+
+/**
+ * Пишет sub/default и sub/meta.json только если есть что писать.
+ * При любом "плохом" исходе файлы остаются нетронутыми, чтобы
+ * workflow закоммитил "No changes" и старые ноды остались живыми.
+ */
 function writeOutputs(settings, outcome, nodes, stats, extra) {
   const outDir = settings.outDir;
   fs.mkdirSync(outDir, { recursive: true });
-  if (nodes.length) {
-    const links = renderAll(nodes);
-const headers = ["#profile-title: Подписка-парсер от @bober41🖤","#profile-update-interval: 1","#profile-web-page-url: https://t.me/bober41","#support-url: https://t.me/c/2068969949/5","#announce: base64: 0J/QviDRgNCw0LHQvtGC0LUg0L/QvtC00L/QuNGB0LrQuCDQvtCx0YDQsNGJ0LDRgtGM0YHRjyDQsiDRgtGA0LXQv9Cw0LvQutGDINGBINGC0LXQs9C+0LwgQGJvYmVyNDE="].join('\n') + '\n';
-    // Safety: if ALL sources failed, don't touch the file
-  const sourcesOk = stats ? stats.filter(st => st.parsed > 0).length : null;
+
+  // всегда обновляем dead.txt и source_report.txt — это диагностика, не подписка
+  writeDeadAndReport(outDir, stats, extra);
+
+  // --- защита от пустоты ---
+
+  // 1) ни один источник не ответил
+  const sourcesOk = stats ? stats.filter(st => st.parsed > 0).length : 0;
+  const sourcesTotal = stats ? stats.length : 0;
   if (sourcesOk === 0) {
-    console.error('CRITICAL: all ' + (stats ? stats.length : 0) + ' source(s) failed. Not overwriting sub/default.');
+    console.error(`CRITICAL: all ${sourcesTotal} source(s) failed. Not touching sub/default.`);
     return;
   }
-  // Edge case: sources worked, but 0 live nodes survived. Keep old file to avoid empty subscription.
-  if (nodes.length === 0) {
-    console.error('WARNING: sources OK (' + sourcesOk + ') but 0 live nodes. Keeping previous sub/default.');
+
+  // 2) источники ответили, но ни одна нода не выжила после проверки
+  if (!nodes || nodes.length === 0) {
+    console.error(`WARNING: sources OK (${sourcesOk}/${sourcesTotal}) but 0 live nodes. Keeping previous sub/default.`);
     return;
   }
-  if (!settings.quiet) console.error('  guard passed: ' + sourcesOk + ' of ' + (stats ? stats.length : 0) + ' sources OK');
-  // plaintext subscription: headers + raw links (no base64)
-  writeText(path.join(outDir, 'default'), headers + links);
-    writeText(path.join(outDir, 'meta.json'), renderXrayConfig(nodes));
-  } else {
-    writeText(path.join(outDir, 'default'), '');
-    writeText(path.join(outDir, 'meta.json'), '');
+
+  // 3) renderAll мог вернуть пустоту/мусор — проверяем
+  let links = '';
+  try { links = renderAll(nodes); }
+  catch (e) { console.error(`ERROR: renderAll failed: ${e.message}. Keeping previous sub/default.`); return; }
+
+  const linkLines = links.split('\n').map(l => l.trim()).filter(l => l.includes('://'));
+  if (linkLines.length === 0) {
+    console.error(`ERROR: renderAll returned no valid links. Keeping previous sub/default.`);
+    return;
   }
+  links = linkLines.join('\n');
+
+  // --- нормальный путь: пишем plaintext ---
+
+  if (!settings.quiet) console.error(`  guard passed: ${sourcesOk}/${sourcesTotal} sources OK, ${linkLines.length} links written`);
+
+  writeText(path.join(outDir, 'default'), DEFAULT_HEADERS + links);
+
+  try {
+    const meta = renderXrayConfig(nodes);
+    if (!meta || meta.length < 10) throw new Error('empty meta');
+    writeText(path.join(outDir, 'meta.json'), meta);
+  } catch (e) {
+    console.error(`WARNING: renderXrayConfig failed (${e.message}), meta.json not updated.`);
+  }
+}
+
+function writeDeadAndReport(outDir, stats, extra) {
   const deadLines = [];
   for (const d of extra.dead || []) deadLines.push(`# ${d.reason}\n${safeLink(d.cand.node)}`);
   for (const d of extra.blacklisted || []) deadLines.push(`# blacklisted ${d.hit.address} (${d.hit.entry})\n${safeLink(d.cand.node)}`);
   for (const d of extra.tooSlow || []) deadLines.push(`# too slow ${d.mbps.toFixed(1)} < ${d.floor.toFixed(1)}\n${safeLink(d.cand.node)}`);
   writeText(path.join(outDir, 'dead.txt'), deadLines.join('\n'));
 
-  const reportLines = [];
-  reportLines.push(`# sources: ${stats.length}`);
+  const reportLines = [`# sources: ${stats.length}`];
   for (const s of stats) {
     reportLines.push(`${s.name}\t${s.url}\traw=${s.rawLinks}\tparsed=${s.parsed}\tunique=${s.unique}\tpassed=${s.passed}\terror=${s.error || ''}`);
   }
