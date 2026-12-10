@@ -1,5 +1,6 @@
 import path from 'node:path';
 import fs from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { Outcome, Status, Checked } from './models.js';
 import { loadSources, fetchTelegramChannel, loadTelegramChannels } from './sources.js';
 import { fetchSubscription, FetchOptions } from './subscription.js';
@@ -11,6 +12,9 @@ import { renderAll } from './v2keylib.js';
 import { renderXrayConfig } from './xray.js';
 import { writeText, readText, fileExists } from './util.js';
 import { cleanLabel } from './naming.js';
+
+const MAX_SOURCE_ATTEMPTS = 3;
+const RETRY_DELAY_MS = 40_000;
 
 export async function run(settings) {
   const outcome = new Outcome();
@@ -31,20 +35,11 @@ export async function run(settings) {
 
   // 2. fetch
   const fetchOpts = new FetchOptions();
-  const fetched = [];
   const fetchConcurrency = settings.fetchConcurrency || 8;
   const stats = [];
   const groups = [];
 
-  const fetchOne = async (src) => {
-    const t0 = Date.now();
-    try {
-      const sub = await fetchSubscription(src.url, fetchOpts);
-      return { entry: src, nodes: sub.nodes, rawLinks: sub.rawLinks, error: null, tookMs: Date.now() - t0 };
-    } catch (e) {
-      return { entry: src, nodes: [], rawLinks: 0, error: e.message, tookMs: Date.now() - t0 };
-    }
-  };
+  const fetchOne = async (src) => fetchSourceWithRetry(src, fetchOpts, settings);
 
   // telegram
   const channels = loadTelegramChannels(settings.tg);
@@ -151,7 +146,7 @@ export async function run(settings) {
   const tooSlow = [];
   const alive = [];
   const taken = new Set();
-  const renamed = new Set(); // ноды, которым уже выдали суффикс — чтобы не переименовывать на повторных проходах по chunk'ам
+  const renamed = new Set();
 
   const concurrency = Math.max(1, settings.concurrency);
 
@@ -208,10 +203,10 @@ export async function run(settings) {
 
     // Обновляем имена для новых нод
     for (const p of publish) {
-      if (renamed.has(p.node)) continue;      // уже обработан на предыдущем чанке
+      if (renamed.has(p.node)) continue;
       renamed.add(p.node);
       const code = p.country || 'UNKNOWN';
-      const n = uniqueDigits(taken);          // 4-значный уникальный суффикс
+      const n = uniqueDigits(taken);
       const base = p.node.label || p.node.socketAddr();
       p.node.label = cleanLabel(base, p.country, String(n));
       p.node.extra.country = code;
@@ -225,7 +220,6 @@ export async function run(settings) {
     outcome.totalBlacklistedCfg = blacklisted.length;
     outcome.totalTooSlowCfg = tooSlow.length;
 
-    // Промежуточное сохранение в sub/default
     writeOutputs(settings, outcome, publish.map(p => p.node), stats, { dead, blacklisted, tooSlow });
     if (!settings.quiet) console.error(`  saved ${publish.length} published nodes to sub/default`);
   }
@@ -248,6 +242,45 @@ export async function run(settings) {
     sourcesUsed: stats.filter(s => s.parsed > 0).length,
     duplicates, truncated,
   };
+}
+
+// ---------- fetch с ретраями ----------
+
+async function fetchSourceWithRetry(src, fetchOpts, settings) {
+  let lastError = null;
+  let lastNodes = [];
+  let lastRawLinks = 0;
+  let tookMs = 0;
+
+  for (let attempt = 1; attempt <= MAX_SOURCE_ATTEMPTS; attempt++) {
+    const t0 = Date.now();
+    try {
+      const sub = await fetchSubscription(src.url, fetchOpts);
+      tookMs = Date.now() - t0;
+      lastNodes = sub.nodes;
+      lastRawLinks = sub.rawLinks;
+      lastError = null;
+
+      if (sub.nodes.length > 0) {
+        return { entry: src, nodes: sub.nodes, rawLinks: sub.rawLinks, error: null, tookMs };
+      }
+      lastError = 'empty (0 nodes)';
+    } catch (e) {
+      tookMs = Date.now() - t0;
+      lastError = e.message || String(e);
+      lastNodes = [];
+      lastRawLinks = 0;
+    }
+
+    if (attempt < MAX_SOURCE_ATTEMPTS) {
+      if (!settings.quiet) {
+        console.error(`  source ${src.name}: attempt ${attempt} failed (${lastError}), retry in ${RETRY_DELAY_MS / 1000}s...`);
+      }
+      await sleep(RETRY_DELAY_MS);
+    }
+  }
+
+  return { entry: src, nodes: lastNodes, rawLinks: lastRawLinks, error: lastError, tookMs };
 }
 
 function flagOf(code) {
@@ -278,21 +311,12 @@ const DEFAULT_HEADERS = [
   "#announce: base64: 0J/QviDRgNCw0LHQvtGC0LUg0L/QvtC00L/QuNGB0LrQuCDQvtCx0YDQsNGJ0LDRgtGM0YHRjyDQsiDRgtGA0LXQv9Cw0LvQutGDINGBINGC0LXQs9C+0LwgQGJvYmVyNDE=",
 ].join('\n') + '\n';
 
-/**
- * Пишет sub/default и sub/meta.json только если есть что писать.
- * При любом "плохом" исходе файлы остаются нетронутыми, чтобы
- * workflow закоммитил "No changes" и старые ноды остались живыми.
- */
 function writeOutputs(settings, outcome, nodes, stats, extra) {
   const outDir = settings.outDir;
   fs.mkdirSync(outDir, { recursive: true });
 
-  // всегда обновляем dead.txt и source_report.txt — это диагностика, не подписка
   writeDeadAndReport(outDir, stats, extra);
 
-  // --- защита от пустоты ---
-
-  // 1) ни один источник не ответил
   const sourcesOk = stats ? stats.filter(st => st.parsed > 0).length : 0;
   const sourcesTotal = stats ? stats.length : 0;
   if (sourcesOk === 0) {
@@ -300,13 +324,11 @@ function writeOutputs(settings, outcome, nodes, stats, extra) {
     return;
   }
 
-  // 2) источники ответили, но ни одна нода не выжила после проверки
   if (!nodes || nodes.length === 0) {
     console.error(`WARNING: sources OK (${sourcesOk}/${sourcesTotal}) but 0 live nodes. Keeping previous sub/default.`);
     return;
   }
 
-  // 3) renderAll мог вернуть пустоту/мусор — проверяем
   let links = '';
   try { links = renderAll(nodes); }
   catch (e) { console.error(`ERROR: renderAll failed: ${e.message}. Keeping previous sub/default.`); return; }
@@ -317,8 +339,6 @@ function writeOutputs(settings, outcome, nodes, stats, extra) {
     return;
   }
   links = linkLines.join('\n');
-
-  // --- нормальный путь: пишем plaintext ---
 
   if (!settings.quiet) console.error(`  guard passed: ${sourcesOk}/${sourcesTotal} sources OK, ${linkLines.length} links written`);
 
