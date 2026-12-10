@@ -55,15 +55,24 @@ function maybeTriggerParser() {
   setTimeout(() => { try { fs.unlinkSync(LOCK_FILE); } catch {} }, 15 * 60 * 1000).unref();
 }
 
+// Универсальный парсер: понимает и plaintext (новый формат), и base64 (старый).
 function parseDefault(body) {
   const raw = body.toString('utf8');
   const lines = raw.split('\n');
   const header = [];
   let i = 0;
   while (i < lines.length && lines[i].startsWith('#')) { header.push(lines[i]); i++; }
-  const b64part = lines.slice(i).join('').trim();
-  const linksText = Buffer.from(b64part, 'base64').toString('utf8');
-  return { header, linksText };
+  const tail = lines.slice(i).join('\n').trim();
+  if (!tail) return { header, linksText: '' };
+  // новый формат: plaintext
+  if (tail.includes('://')) return { header, linksText: tail };
+  // старый формат: base64 (на случай уже лежащих файлов)
+  const b64part = tail.replace(/\s+/g, '');
+  try {
+    const decoded = Buffer.from(b64part, 'base64').toString('utf8');
+    if (decoded.includes('://')) return { header, linksText: decoded };
+  } catch {}
+  return { header, linksText: '' };
 }
 
 function filterLinks(linksText, filterStr) {
@@ -460,8 +469,7 @@ const server = http.createServer(async (req, res) => {
     if (filter) finalLinks = filterLinks(linksText, filter);
     if (doResolve) finalLinks = await resolveDomainsToIps(finalLinks);
     finalLinks = applyOverrides(finalLinks, sni, insecure);
-    const b64 = Buffer.from(finalLinks, 'utf8').toString('base64');
-    return send(res, 200, header.join('\n') + (header.length ? '\n' : '') + b64, {
+    return send(res, 200, header.join('\n') + (header.length ? '\n' : '') + finalLinks, {
       'Profile-Update-Interval': '1',
       'Subscription-Userinfo': 'expire=0; total=0; used=0',
     });
