@@ -151,6 +151,7 @@ export async function run(settings) {
   const tooSlow = [];
   const alive = [];
   const taken = new Set();
+  const renamed = new Set(); // ноды, которым уже выдали суффикс — чтобы не переименовывать на повторных проходах по chunk'ам
 
   const concurrency = Math.max(1, settings.concurrency);
 
@@ -207,11 +208,12 @@ export async function run(settings) {
 
     // Обновляем имена для новых нод
     for (const p of publish) {
-      if (p.node.label && p.node.label.includes('@bober41')) continue; // уже обработан
-      let code = p.country || 'UNKNOWN';
-      let n = uniqueDigits(taken);
+      if (renamed.has(p.node)) continue;      // уже обработан на предыдущем чанке
+      renamed.add(p.node);
+      const code = p.country || 'UNKNOWN';
+      const n = uniqueDigits(taken);          // 4-значный уникальный суффикс
       const base = p.node.label || p.node.socketAddr();
-      p.node.label = cleanLabel(base, p.country);
+      p.node.label = cleanLabel(base, p.country, String(n));
       p.node.extra.country = code;
       p.node.extra.exit = p.exitIp;
       if (p.latency != null) p.node.extra.ping = String(Math.round(p.latency));
