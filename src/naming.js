@@ -176,30 +176,29 @@ const REGIONAL_REGEX = /[\u{1F1E6}-\u{1F1FF}]{2}/u;
 
 /**
  * Возвращает отформатированное имя: "<флаг> <страна> <суффикс>".
+ * Флаг ВСЕГДА берётся из определённой страны (country.iso), а не из
+ * оригинального ярлыка — там источники иногда кладут мусор вроде 🇽🇽.
  * Если страну опознать не удалось — "<🌐 Unknown> <суффикс>".
  */
 export function cleanLabel(raw, fallbackIso = null, suffix = '') {
   const original = String(raw || '').trim();
 
-  let flag = '';
-  const flagMatch = original.match(REGIONAL_REGEX);
-  if (flagMatch) flag = flagMatch[0];
-
+  // 1. пробуем найти страну в самом ярлыке (эмодзи-флаг / алиас / подстрока)
   let country = findCountry(original);
-  
-  // Если в названии страны нет, пробуем взять её из fallbackIso (ответа ip-api)
+
+  // 2. если не нашли — берём страну из ответа geo-API (exitIpViaSocks)
   if (!country && fallbackIso) {
-    country = LOOKUP.get(String(fallbackIso).toLowerCase());
-    if (!flag) flag = countryFlag(fallbackIso);
+    const iso = String(fallbackIso).toUpperCase();
+    // XX (unknown) и T1 (Tor) — не страны, отбрасываем
+    if (/^[A-Z]{2}$/.test(iso) && iso !== 'XX' && iso !== 'T1') {
+      country = LOOKUP.get(iso.toLowerCase()) || null;
+    }
   }
 
-  let namePart;
-  if (country) {
-    const f = flag || countryFlag(country.iso);
-    namePart = f + ' ' + country.ru;
-  } else {
-    namePart = '🌐 Unknown';
-  }
+  // 3. собираем имя: флаг всегда из country.iso, никакого мусора из ярлыка
+  const namePart = country
+    ? countryFlag(country.iso) + ' ' + country.ru
+    : '🌐 Unknown';
 
   return suffix ? namePart + ' ' + suffix : namePart;
 }
