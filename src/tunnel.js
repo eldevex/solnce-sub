@@ -15,6 +15,8 @@ import { probeConfig } from './xray.js';
 const DEFAULT_VERSION = 'v26.11.9';
 const EXIT_URL = 'http://ip-api.com/json/?fields=status,message,query,countryCode,country,city,isp,proxy,hosting';
 const EXIT_FALLBACKS = ['https://api.ipify.org', 'https://icanhazip.com', 'https://ifconfig.me/ip'];
+const CF_TRACE_URL = 'https://1.1.1.1/cdn-cgi/trace';
+const COUNTRY_IS_URL = 'https://api.country.is';
 const LISTEN_TIMEOUT = 20_000;
 const execFileAsync = promisify(execFile);
 
@@ -325,6 +327,30 @@ function raceTimeout(promise, ms, onTimeout) {
 }
 
 // ---------- exit IP через SOCKS ----------
+//
+// Порядок источников:
+//   1. https://1.1.1.1/cdn-cgi/trace  — IP + страна одним запросом, без rate limit
+//   2. http://ip-api.com/json/        — fallback, есть лимит (45/мин), но даёт доп. поля
+//   3. https://api.country.is/<ip>    — если IP уже есть, а страны нет
+//   4. https://api.ipify.org + др.    — только IP (без страны), последний шанс
+
+// CF trace — plaintext вида:
+//   fl=...\n h=1.1.1.1\n ip=1.2.3.4\n ts=...\n visit_scheme=https\n uag=...\n colo=FRA\n sliver=none\n http=http/2\n loc=DE\n tls=TLSv1.3\n sni=off\n warp=off\n gateway=off\n rbi=off\n kex=X25519
+// loc=XX — страна не определена, loc=T1 — Tor, оба фильтруем.
+function parseCloudflareTrace(text) {
+  const fields = {};
+  for (const rawLine of String(text).split('\n')) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eq = line.indexOf('=');
+    if (eq <= 0) continue;
+    fields[line.slice(0, eq)] = line.slice(eq + 1);
+  }
+  if (!fields.ip) return null;
+  const loc = (fields.loc || '').toUpperCase();
+  const country = /^[A-Z]{2}$/.test(loc) && loc !== 'XX' && loc !== 'T1' ? loc : null;
+  return { ip: fields.ip, country };
+}
 
 export async function exitIpViaSocks(socksAddr, timeoutMs = 10_000) {
   const curlSocks = async (url, timeoutSec) => {
@@ -342,29 +368,57 @@ export async function exitIpViaSocks(socksAddr, timeoutMs = 10_000) {
   };
 
   const secs = Math.max(3, Math.floor(timeoutMs / 1000));
-  const text = await curlSocks(EXIT_URL, secs);
-  if (text) {
-    try {
-      const v = JSON.parse(text);
-      if (v.status === 'success' && v.query) {
-        return {
-          ip: v.query,
-          country: v.countryCode || null,
-          city: v.city || null,
-          isp: v.isp || null,
-          hosting: !!(v.proxy || v.hosting),
-        };
-      }
-    } catch (e) { /* fall through */ }
-  }
+  let ip = null;
+  let country = null;
 
-  for (const fb of EXIT_FALLBACKS) {
-    const body = (await curlSocks(fb, secs)).trim();
-    if (/^\d+\.\d+\.\d+\.\d+$/.test(body) || /^[0-9a-f:]+$/i.test(body)) {
-      return { ip: body, country: null, city: null, isp: null, hosting: false };
+  // 1. Cloudflare trace — IP + страна одним запросом, без rate limit
+  const traceText = await curlSocks(CF_TRACE_URL, secs);
+  if (traceText) {
+    const parsed = parseCloudflareTrace(traceText);
+    if (parsed) {
+      ip = parsed.ip;
+      country = parsed.country;
     }
   }
-  return null;
+
+  // 2. Если страны нет — добираем через ip-api.com (лимит 45/мин, но даёт city/isp)
+  if (!country) {
+    const apiText = await curlSocks(EXIT_URL, secs);
+    if (apiText) {
+      try {
+        const v = JSON.parse(apiText);
+        if (v.status === 'success' && v.query) {
+          if (!ip) ip = v.query;
+          if (v.countryCode) country = v.countryCode;
+        }
+      } catch (e) { /* ignore */ }
+    }
+  }
+
+  // 3. Если страны всё ещё нет, но IP есть — пробуем country.is (без лимита)
+  if (!country && ip) {
+    const cText = await curlSocks(`${COUNTRY_IS_URL}/${ip}`, secs);
+    if (cText) {
+      try {
+        const v = JSON.parse(cText);
+        if (v.country && /^[A-Z]{2}$/.test(v.country)) country = v.country;
+      } catch (e) { /* ignore */ }
+    }
+  }
+
+  // 4. Если IP так и не получили — plain IP fallback (без страны)
+  if (!ip) {
+    for (const fb of EXIT_FALLBACKS) {
+      const body = (await curlSocks(fb, secs)).trim();
+      if (/^\d+\.\d+\.\d+\.\d+$/.test(body) || /^[0-9a-f:]+$/i.test(body)) {
+        ip = body;
+        break;
+      }
+    }
+  }
+
+  if (!ip) return null;
+  return { ip, country, city: null, isp: null, hosting: false };
 }
 
 export async function baselineSpeed(urls, bytes, timeoutMs) {
