@@ -1,7 +1,8 @@
-# sources: 6
-RKP	https://hub.mos.ru/rkp/sub-roskompozor/raw/main/bl	raw=81	parsed=81	unique=0	passed=0	error=
-RKPBS	https://hub.mos.ru/rkp/sub-roskompozor/raw/main/wl	raw=11	parsed=11	unique=0	passed=0	error=
-Gidroksi	https://gidroksi.fun/black-list	raw=8	parsed=7	unique=0	passed=0	error=
+# sources: 7
+RKP	https://hub.mos.ru/rkp/sub-roskompozor/raw/main/bl	raw=82	parsed=82	unique=0	passed=0	error=
+RKPBS	https://hub.mos.ru/rkp/sub-roskompozor/raw/main/wl	raw=13	parsed=13	unique=0	passed=0	error=
+Gidroksi	https://gidroksi.fun/black-list	raw=4	parsed=4	unique=0	passed=0	error=
+Mifa	https://mifa.world/monero	raw=1	parsed=1	unique=0	passed=0	error=
 FreeTgVless	https://raw.githubusercontent.com/terik21/HiddifySubs-VlessKeys/refs/heads/main/spare	raw=20	parsed=20	unique=0	passed=0	error=
 FreeTgSs	https://raw.githubusercontent.com/terik21/HiddifySubs-VlessKeys/refs/heads/main/SS	raw=11	parsed=11	unique=0	passed=0	error=
 FreeTgMain	https://raw.githubusercontent.com/terik21/HiddifySubs-VlessKeys/refs/heads/main/main	raw=8	parsed=8	unique=0	passed=0	error=
