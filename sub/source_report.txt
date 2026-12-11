@@ -1,4 +1,4 @@
 # sources: 3
-RKP	https://hub.mos.ru/rkp/sub-roskompozor/raw/main/bl	raw=124	parsed=124	unique=0	passed=0	error=
-RKPBS	https://hub.mos.ru/rkp/sub-roskompozor/raw/main/wl	raw=41	parsed=41	unique=0	passed=0	error=
+RKP	https://hub.mos.ru/rkp/sub-roskompozor/raw/main/bl	raw=64	parsed=64	unique=0	passed=0	error=
+RKPBS	https://hub.mos.ru/rkp/sub-roskompozor/raw/main/wl	raw=31	parsed=31	unique=0	passed=0	error=
 Gidroksi	https://gidroksi.fun/black-list	raw=23	parsed=23	unique=0	passed=0	error=
