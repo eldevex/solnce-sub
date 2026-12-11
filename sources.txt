@@ -1,3 +1,7 @@
 RKP https://hub.mos.ru/rkp/sub-roskompozor/raw/main/bl
 RKPBS https://hub.mos.ru/rkp/sub-roskompozor/raw/main/wl
 Gidroksi https://gidroksi.fun/black-list
+FreeTgVless https://raw.githubusercontent.com/terik21/HiddifySubs-VlessKeys/refs/heads/main/spare
+FreeTgSs https://raw.githubusercontent.com/terik21/HiddifySubs-VlessKeys/refs/heads/main/SS
+FreeTgMain https://raw.githubusercontent.com/terik21/HiddifySubs-VlessKeys/refs/heads/main/main
+
