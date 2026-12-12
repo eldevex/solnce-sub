@@ -1,9 +1,9 @@
 # sources: 8
-RKP	https://hub.mos.ru/rkp/sub-roskompozor/raw/main/bl	raw=0	parsed=0	unique=0	passed=0	error=fetch failed
-RKPBS	https://hub.mos.ru/rkp/sub-roskompozor/raw/main/wl	raw=61	parsed=61	unique=0	passed=0	error=
-Gidroksi	https://gidroksi.fun/black-list	raw=26	parsed=23	unique=0	passed=0	error=
+RKP	https://hub.mos.ru/rkp/sub-roskompozor/raw/main/bl	raw=214	parsed=214	unique=0	passed=0	error=
+RKPBS	https://hub.mos.ru/rkp/sub-roskompozor/raw/main/wl	raw=76	parsed=76	unique=0	passed=0	error=
+Gidroksi	https://gidroksi.fun/black-list	raw=37	parsed=27	unique=0	passed=0	error=
 Mifa	https://mifa.world/111221	raw=131	parsed=131	unique=0	passed=0	error=
-Dorogu	https://doroguuuuu.ru/exec?url=http%3A%2F%2F144.31.5.17%3A5051%2Fecnnqn%2Fsub%2FRThxbGxjLDE3OTcwMDg4NTUS04g-pp7T0	raw=45	parsed=45	unique=0	passed=0	error=
+Dorogu	https://doroguuuuu.ru/exec?url=http%3A%2F%2F144.31.5.17%3A5051%2Fecnnqn%2Fsub%2FRThxbGxjLDE3OTcwMDg4NTUS04g-pp7T0	raw=43	parsed=43	unique=0	passed=0	error=
 FreeTgVless	https://raw.githubusercontent.com/terik21/HiddifySubs-VlessKeys/refs/heads/main/spare	raw=20	parsed=20	unique=0	passed=0	error=
 FreeTgSs	https://raw.githubusercontent.com/terik21/HiddifySubs-VlessKeys/refs/heads/main/SS	raw=11	parsed=11	unique=0	passed=0	error=
 FreeTgMain	https://raw.githubusercontent.com/terik21/HiddifySubs-VlessKeys/refs/heads/main/main	raw=8	parsed=8	unique=0	passed=0	error=
