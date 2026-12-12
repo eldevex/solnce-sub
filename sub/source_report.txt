@@ -1,6 +1,6 @@
 # sources: 8
-RKP	https://hub.mos.ru/rkp/sub-roskompozor/raw/main/bl	raw=85	parsed=85	unique=0	passed=0	error=
-Gidroksi	https://bobr-hwid.alwaysdata.net/proxy.php?url=https://gidroksi.fun/black-list	raw=8	parsed=8	unique=0	passed=0	error=
+RKP	https://hub.mos.ru/rkp/sub-roskompozor/raw/main/bl	raw=89	parsed=88	unique=0	passed=0	error=
+Gidroksi	https://bobr-hwid.alwaysdata.net/proxy.php?url=https://gidroksi.fun/black-list	raw=7	parsed=7	unique=0	passed=0	error=
 Mifa	https://mifa.world/111221	raw=111	parsed=111	unique=0	passed=0	error=
 FreeTgVless	https://raw.githubusercontent.com/terik21/HiddifySubs-VlessKeys/refs/heads/main/spare	raw=39	parsed=39	unique=0	passed=0	error=
 RKPBS	https://hub.mos.ru/rkp/sub-roskompozor/raw/main/wl	raw=22	parsed=22	unique=0	passed=0	error=
