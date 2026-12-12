@@ -8,4 +8,4 @@ FreeTgMain https://raw.githubusercontent.com/terik21/HiddifySubs-VlessKeys/refs/
 Remiuc https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/allhiddifyvpn
 Luxuria https://raw.githubusercontent.com/luxxuria/harvester/refs/heads/main/non_ru.txt
 StekloChs https://whitelist-free-zloy201107.apruxdomain.online/CHS.txt
-StekloBS 
+StekloBS https://whitelist-free-zloy201107.apruxdomain.online/BS.txt
