@@ -1,12 +1,12 @@
 # sources: 11
-RKP	https://hub.mos.ru/rkp/sub-roskompozor/raw/main/bl	raw=52	parsed=52	unique=0	passed=0	error=
-Gidroksi	https://bobr-hwid.alwaysdata.net/proxy.php?url=https://gidroksi.fun/black-list	raw=10	parsed=10	unique=0	passed=0	error=
+RKP	https://hub.mos.ru/rkp/sub-roskompozor/raw/main/bl	raw=71	parsed=71	unique=0	passed=0	error=
+Gidroksi	https://bobr-hwid.alwaysdata.net/proxy.php?url=https://gidroksi.fun/black-list	raw=5	parsed=5	unique=0	passed=0	error=
 Mifa	https://mifa.world/111221	raw=111	parsed=111	unique=0	passed=0	error=
-FreeTgVless	https://raw.githubusercontent.com/terik21/HiddifySubs-VlessKeys/refs/heads/main/spare	raw=39	parsed=39	unique=0	passed=0	error=
-RKPBS	https://hub.mos.ru/rkp/sub-roskompozor/raw/main/wl	raw=9	parsed=9	unique=0	passed=0	error=
-FreeTgSs	https://raw.githubusercontent.com/terik21/HiddifySubs-VlessKeys/refs/heads/main/SS	raw=14	parsed=14	unique=0	passed=0	error=
-FreeTgMain	https://raw.githubusercontent.com/terik21/HiddifySubs-VlessKeys/refs/heads/main/main	raw=26	parsed=26	unique=0	passed=0	error=
+FreeTgVless	https://raw.githubusercontent.com/terik21/HiddifySubs-VlessKeys/refs/heads/main/spare	raw=15	parsed=15	unique=0	passed=0	error=
+RKPBS	https://hub.mos.ru/rkp/sub-roskompozor/raw/main/wl	raw=28	parsed=28	unique=0	passed=0	error=
+FreeTgSs	https://raw.githubusercontent.com/terik21/HiddifySubs-VlessKeys/refs/heads/main/SS	raw=9	parsed=9	unique=0	passed=0	error=
+FreeTgMain	https://raw.githubusercontent.com/terik21/HiddifySubs-VlessKeys/refs/heads/main/main	raw=17	parsed=17	unique=0	passed=0	error=
 Remiuc	https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/allhiddifyvpn	raw=20	parsed=20	unique=0	passed=0	error=
-Luxuria	https://raw.githubusercontent.com/luxxuria/harvester/refs/heads/main/non_ru.txt	raw=9	parsed=9	unique=0	passed=0	error=
-StekloChs	https://whitelist-free-zloy201107.apruxdomain.online/CHS.txt	raw=15	parsed=15	unique=0	passed=0	error=
-StekloBS	https://whitelist-free-zloy201107.apruxdomain.online/BS.txt	raw=7	parsed=7	unique=0	passed=0	error=
+Luxuria	https://raw.githubusercontent.com/luxxuria/harvester/refs/heads/main/non_ru.txt	raw=23	parsed=23	unique=0	passed=0	error=
+StekloChs	https://whitelist-free-zloy201107.apruxdomain.online/CHS.txt	raw=12	parsed=12	unique=0	passed=0	error=
+StekloBS	https://whitelist-free-zloy201107.apruxdomain.online/BS.txt	raw=9	parsed=9	unique=0	passed=0	error=
