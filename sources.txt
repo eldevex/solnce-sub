@@ -6,4 +6,6 @@ RKPBS https://hub.mos.ru/rkp/sub-roskompozor/raw/main/wl
 FreeTgSs https://raw.githubusercontent.com/terik21/HiddifySubs-VlessKeys/refs/heads/main/SS
 FreeTgMain https://raw.githubusercontent.com/terik21/HiddifySubs-VlessKeys/refs/heads/main/main
 Remiuc https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/allhiddifyvpn
-
+Luxuria https://raw.githubusercontent.com/luxxuria/harvester/refs/heads/main/non_ru.txt
+StekloChs https://whitelist-free-zloy201107.apruxdomain.online/CHS.txt
+StekloBS 
